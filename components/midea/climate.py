@@ -23,6 +23,7 @@ from esphome.const import (
     CONF_TEMPERATURE,
     CONF_TIMEOUT,
     CONF_USE_FAHRENHEIT,
+    DEVICE_CLASS_ENERGY,
     DEVICE_CLASS_HUMIDITY,
     DEVICE_CLASS_POWER,
     DEVICE_CLASS_TEMPERATURE,
@@ -32,7 +33,9 @@ from esphome.const import (
     PLATFORM_ESP32,
     PLATFORM_ESP8266,
     STATE_CLASS_MEASUREMENT,
+    STATE_CLASS_TOTAL_INCREASING,
     UNIT_CELSIUS,
+    UNIT_KILOWATT_HOURS,
     UNIT_PERCENT,
     UNIT_WATT,
 )
@@ -45,6 +48,8 @@ AUTO_LOAD = ["sensor", "binary_sensor"]
 CONF_POWER_USAGE = "power_usage"
 CONF_COMPRESSOR_POWER = "compressor_power"
 CONF_POWER_FORMAT = "power_format"
+CONF_ENERGY_FORMAT = "energy_format"
+CONF_TOTAL_ENERGY = "total_energy"
 CONF_HUMIDITY_SETPOINT = "humidity_setpoint"
 CONF_DISPLAY_CONTROL = "display_control"
 midea_ac_ns = cg.esphome_ns.namespace("midea").namespace("ac")
@@ -140,6 +145,8 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_BEEPER, default=False): cv.boolean,
             cv.Optional(CONF_AUTOCONF, default=True): cv.boolean,
             cv.Optional(CONF_POWER_FORMAT, default="BCD"): cv.one_of("BCD", "BINARY", upper=True),
+            # Defaults to power_format; set it for units with BCD energy and binary power.
+            cv.Optional(CONF_ENERGY_FORMAT): cv.one_of("BCD", "BINARY", upper=True),
             cv.Optional(CONF_DISPLAY_CONTROL, default="AUTO"): validate_display_control,
             cv.Optional(CONF_SUPPORTED_MODES): cv.ensure_list(validate_modes),
             cv.Optional(CONF_SUPPORTED_SWING_MODES): cv.ensure_list(
@@ -162,6 +169,12 @@ CONFIG_SCHEMA = cv.All(
                 accuracy_decimals=0,
                 device_class=DEVICE_CLASS_POWER,
                 state_class=STATE_CLASS_MEASUREMENT,
+            ),
+            cv.Optional(CONF_TOTAL_ENERGY): sensor.sensor_schema(
+                unit_of_measurement=UNIT_KILOWATT_HOURS,
+                accuracy_decimals=2,
+                device_class=DEVICE_CLASS_ENERGY,
+                state_class=STATE_CLASS_TOTAL_INCREASING,
             ),
             cv.Optional(CONF_POWER_USAGE): sensor.sensor_schema(
                 unit_of_measurement=UNIT_WATT,
@@ -268,6 +281,8 @@ async def to_code(config):
     cg.add(var.set_beeper_feedback(config[CONF_BEEPER]))
     cg.add(var.set_autoconf(config[CONF_AUTOCONF]))
     cg.add(var.set_binary_power_format(config[CONF_POWER_FORMAT] == "BINARY"))
+    energy_format = config.get(CONF_ENERGY_FORMAT, config[CONF_POWER_FORMAT])
+    cg.add(var.set_binary_energy_format(energy_format == "BINARY"))
     cg.add(var.set_display_control(config[CONF_DISPLAY_CONTROL]))
     cg.add_optional(var.set_supported_modes, config.get(CONF_SUPPORTED_MODES))
     if CONF_SUPPORTED_SWING_MODES in config:
@@ -279,6 +294,7 @@ async def to_code(config):
     await sensors(CONF_OUTDOOR_TEMPERATURE, var.set_outdoor_temperature_sensor)
     await sensors(CONF_POWER_USAGE, var.set_power_sensor)
     await sensors(CONF_COMPRESSOR_POWER, var.set_compressor_power_sensor)
+    await sensors(CONF_TOTAL_ENERGY, var.set_total_energy_sensor)
     await sensors(CONF_HUMIDITY_SETPOINT, var.set_humidity_setpoint_sensor)
     for key in DIAGNOSTIC_SENSORS:
         await sensors(key, getattr(var, f"set_{key}_sensor"))

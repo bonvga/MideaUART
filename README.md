@@ -69,6 +69,7 @@ Each option accepts the standard ESPHome sensor configuration, including `name`,
 | `outdoor_temperature` | °C | Standard status |
 | `humidity_setpoint` | % | Standard status humidity field; not measured relative humidity |
 | `power_usage` | W | Group 4 |
+| `total_energy` | kWh | Group 4 |
 | `compressor_power` | W | Group 7 |
 | `compressor_frequency` | Hz | Group 1 |
 | `target_compressor_frequency` | Hz | Group 1 |
@@ -86,13 +87,16 @@ Each option accepts the standard ESPHome sensor configuration, including `name`,
 
 Groups 1–3 are queried only when their sensors are configured. Polling rotates through enabled groups at 10-second intervals (approximately 30 seconds per group with all three enabled). Invalid or stale readings are cleared, and a group is paused for five minutes after three failed queries.
 
-Group 7 is polled separately every 30 seconds when configured. Sensor availability and interpretation depend on the appliance. Current and voltage are reported outdoor-unit values. Compressor power is not necessarily whole-unit electrical consumption. Native cumulative energy and measured indoor humidity are not currently exposed.
+Group 7 is polled separately every 30 seconds when configured. Sensor availability and interpretation depend on the appliance. Current and voltage are reported outdoor-unit values. Compressor power is not necessarily whole-unit electrical consumption. Measured indoor humidity is not currently exposed.
+
+`total_energy` is the appliance's own cumulative counter, read from the same Group 4 reply as `power_usage`. It is BCD in 0.01 kWh steps on some units and binary in 0.1 kWh steps on others; it is published only once a valid reading arrives, and stays unknown when the configured format cannot decode it (a BCD counter holding a non-decimal digit).
 
 ### Additional configuration
 
 | Option | Description |
 | --- | --- |
 | `power_format` | Group 4 power decoding: `BCD` (default) or `BINARY`. |
+| `energy_format` | Group 4 energy decoding: `BCD` or `BINARY`. Defaults to `power_format`. |
 | `display_control` | `AUTO` (default), `UART` or `IR`. IR requires a remote transmitter. |
 
 ### UART Follow Me
@@ -124,6 +128,6 @@ For standalone Arduino usage, see the [original MideaUART documentation](https:/
 - [Sergey Dudanov](https://github.com/dudanov) — original MideaUART library.
 - [Mac Zhou](https://github.com/mac-zhou/midea-msmart), [Rene Klootwijk](https://github.com/reneklootwijk/midea-uart), [NeoAcheron](https://github.com/NeoAcheron/midea-ac-py) — UART protocol research and implementations.
 
-Upstream contributions incorporated in this fork: [#50](https://github.com/dudanov/MideaUART/pull/50), [#51](https://github.com/dudanov/MideaUART/pull/51), [#52](https://github.com/dudanov/MideaUART/pull/52), [#56](https://github.com/dudanov/MideaUART/pull/56), [#58](https://github.com/dudanov/MideaUART/pull/58), [#59](https://github.com/dudanov/MideaUART/pull/59), [#60](https://github.com/dudanov/MideaUART/pull/60), [#61](https://github.com/dudanov/MideaUART/pull/61). Group 7 ESPHome support is based on [ESPHome #20156](https://github.com/esphome/esphome/pull/20156).
+Upstream contributions incorporated in this fork: [#50](https://github.com/dudanov/MideaUART/pull/50), [#51](https://github.com/dudanov/MideaUART/pull/51), [#52](https://github.com/dudanov/MideaUART/pull/52), [#56](https://github.com/dudanov/MideaUART/pull/56), [#58](https://github.com/dudanov/MideaUART/pull/58), [#59](https://github.com/dudanov/MideaUART/pull/59), [#60](https://github.com/dudanov/MideaUART/pull/60), [#61](https://github.com/dudanov/MideaUART/pull/61), [#37](https://github.com/dudanov/MideaUART/pull/37). Group 7 ESPHome support is based on [ESPHome #20156](https://github.com/esphome/esphome/pull/20156).
 
 Diagnostic group mappings reference [midea-local](https://github.com/midea-lan/midea-local) and [msmart-ng #278](https://github.com/mill1000/midea-msmart/pull/278).

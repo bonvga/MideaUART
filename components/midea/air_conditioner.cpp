@@ -172,6 +172,10 @@ void AirConditioner::on_status_change() {
     this->publish_state();
   set_sensor(this->outdoor_temperature_sensor_, this->base_.getOutdoorTemp());
   set_sensor(this->power_sensor_, this->base_.getPowerUsage());
+  // Publish actual readings only: an unknown counter must not look like a meter reset.
+  const float energy = this->base_.getTotalEnergyUsage();
+  if (std::isfinite(energy))
+    set_sensor(this->total_energy_sensor_, energy);
   set_sensor(this->humidity_setpoint_sensor_, this->base_.getIndoorHum());
 }
 

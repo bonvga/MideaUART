@@ -56,6 +56,10 @@ class AirConditioner final : public ApplianceBase<dudanov::midea::ac::AirConditi
   void probe_diagnostic_group(uint8_t group);
   void report_follow_me_uart(float temperature) { this->base_.setFollowMeTemp(temperature); }
   void set_compressor_power_sensor(Sensor *sensor) { this->compressor_power_sensor_ = sensor; }
+  void set_binary_energy_format(bool binary) {
+    this->base_.setEnergyFormat(binary ? dudanov::midea::ac::POWER_FORMAT_BINARY : dudanov::midea::ac::POWER_FORMAT_BCD);
+  }
+  void set_total_energy_sensor(Sensor *sensor) { this->total_energy_sensor_ = sensor; }
   void set_display_control(DisplayControl control) { this->display_control_ = control; }
   void on_status_change() override;
 
@@ -86,6 +90,7 @@ class AirConditioner final : public ApplianceBase<dudanov::midea::ac::AirConditi
   uint32_t diagnostic_cooldown_[3]{};
   bool diagnostic_paused_[3]{};
   Sensor *compressor_power_sensor_{nullptr};
+  Sensor *total_energy_sensor_{nullptr};
   uint8_t compressor_power_failures_{0};
   bool compressor_power_cooldown_{false};
   void control(const ClimateCall &call) override;

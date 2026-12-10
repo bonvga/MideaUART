@@ -24,8 +24,11 @@ climate:
     id: hvac
     name: Air Conditioner
     power_format: BINARY
+    energy_format: BCD
     power_usage:
       name: Power Usage
+    total_energy:
+      name: Total Energy
     compressor_power:
       name: Compressor Power
     compressor_frequency:
